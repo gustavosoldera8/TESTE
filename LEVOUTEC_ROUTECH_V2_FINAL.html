@@ -1,0 +1,143 @@
+
+<!DOCTYPE html><html lang="pt-br"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEVOUTEC • Routech</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{margin:0;background:#010814;color:#fff;font-family:Arial}
+.container{max-width:1400px;margin:auto;padding:20px}
+.header,.box,.kpi{background:#061225;padding:20px;border-radius:20px;margin-bottom:20px}
+.logo{font-size:38px;color:#00ff99;font-weight:bold}
+.layout{display:grid;grid-template-columns:350px 1fr;gap:20px}
+input{width:100%;padding:10px;margin:5px 0 10px;background:#1a263b;border:none;color:#fff;border-radius:10px;box-sizing:border-box}
+button{background:#00ff99;padding:12px;border:none;border-radius:10px;font-weight:bold}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.kpiV{font-size:22px;color:#00ff99;font-weight:bold}
+.resume{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+</style></head><body>
+<div class='container'>
+<div class='header'>
+<div class='logo'>LEVOUTEC • Routech</div>
+<div>Inteligência que reduz quilômetros, combustível e tempo operacional.</div>
+</div>
+
+<div class='layout'>
+<div class='box'>
+<h3>Dados Operacionais</h3>
+Veículos<input id=v value=20>
+KM por veículo/dia<input id=km value=100>
+Dias úteis<input id=d value=22>
+Combustível mensal<input id=comb value=140000>
+Manutenção<input id=man value=70000>
+Pneus<input id=pn value=10000>
+Consumo médio (KM/L)<input id=kml value=5>
+Valor combustível (R$/L)<input id=vl value=6.5>
+% economia<input id=eco value=11.6>
+Tempo sem sistema(h)<input id=sem value=3.5>
+Tempo com sistema(h)<input id=com value=0.75>
+Valor hora<input id=vh value=40>
+Implantação<input id=imp value=25000>
+Mensalidade<input id=mens value=3500>
+<button onclick="window.print()">Gerar PDF Executivo</button>
+</div>
+
+<div>
+<div class='kpis'>
+<div class='kpi'><small>Economia Mensal</small><div id=e1 class='kpiV'></div></div>
+<div class='kpi'><small>Economia Anual</small><div id=e2 class='kpiV'></div></div>
+<div class='kpi'><small>ROI</small><div id=e3 class='kpiV'></div></div>
+<div class='kpi'><small>Payback</small><div id=e4 class='kpiV'></div></div>
+<div class='kpi'><small>KM reduzidos/mês</small><div id=e5 class='kpiV'></div></div>
+<div class='kpi'><small>Horas recuperadas/mês</small><div id=e6 class='kpiV'></div></div>
+</div>
+
+<div class='box'><canvas id='grafico'></canvas></div>
+
+<div class='box'>
+<h2>Resumo Executivo</h2>
+<div class='resume'>
+<div>
+<p><b>Custo Atual Mensal:</b> <span id=r1></span></p>
+<p><b>Custo Atual Anual:</b> <span id=r2></span></p>
+<p><b>Custo Otimizado Mensal:</b> <span id=r3></span></p>
+<p><b>Custo Otimizado Anual:</b> <span id=r4></span></p>
+</div>
+<div>
+<p><b>Investimento Total Anual:</b> <span id=r5></span></p>
+<p><b style='color:#00ffd0'>Economia Mensal:</b> <span id=r6 style='color:#00ffd0;font-weight:bold'></span></p>
+<p><b style='color:#00ffd0'>Economia Anual:</b> <span id=r7 style='color:#00ffd0;font-weight:bold'></span></p>
+<p><b style='color:#ff9800'>Payback Estimado:</b> <span id=r8 style='color:#ff9800;font-weight:bold'></span></p>
+<p><b style='color:#00ffd0'>KM economizados/mês:</b> <span id='r9'></span></p>
+<p><b style='color:#00ffd0'>Horas recuperadas/mês:</b> <span id='r10'></span></p>
+</div>
+</div>
+
+<h3>Como o ROI é calculado?</h3>
+<p>O ROI anual considera a economia operacional anual projetada em comparação ao investimento anual da plataforma.</p>
+<p><b>ROI = ((Economia anual − Investimento anual) ÷ Investimento anual) ×100</b></p>
+<p id='retorno'></p>
+
+
+<h3 style='color:#00ffd0'>Indicadores Financeiros</h3>
+<p><b>Economia combustível:</b> <span id='g1'></span></p>
+<p><b>Economia manutenção/pneus:</b> <span id='g2'></span></p>
+<p><b>Ganho produtividade:</b> <span id='g3'></span></p><p><b>Redução veículos em rota:</b> <span id='g4'></span></p>
+<h3>Metodologia</h3>
+<p>Economia combustível = KM reduzido ÷ KM/L × valor combustível</p>
+<p>KM reduzidos = (Veículos × KM/dia × Dias úteis) × % economia</p>
+<p>Depreciação = (Manutenção + Pneus) × % economia</p><p>Veículos reduzidos = Veículos × % economia</p>
+<p>Produtividade = (Tempo sem sistema − Tempo com sistema) × Dias úteis × Valor hora</p>
+</div>
+
+</div></div></div>
+
+<script>
+function m(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+const ch=new Chart(grafico,{type:'bar',data:{labels:['Cenário Atual','Com Levoutec'],datasets:[{data:[0,0],backgroundColor:['#475569','#00ff99']} ]}});
+
+function calc(){
+let ve=+v.value,kmlv=+kml.value,vlc=+vl.value,kmv=+km.value,di=+d.value,co=+comb.value,ma=+man.value,p=+pn.value,ep=(+eco.value/100),ts=+sem.value,tc=+com.value,vhr=+vh.value,im=+imp.value,me=+mens.value;
+let atual=co+ma+p;
+let kmRed=((ve*kmv*di)*ep); let litrosEconomizados=kmRed/kmlv; let econComb=litrosEconomizados*vlc;
+let econMan=((ma+p)*ep);
+let prod=(((ts-tc)*di)*vhr);
+let veicRed=(ve*ep); let ganho=econComb+econMan+prod;
+let anual=ganho*12;
+let invest=im+(me*12);
+let pay=invest/ganho;
+let roi=((anual-invest)/invest)*100;
+let otim=atual-ganho;
+let kmValor=econComb;
+let horas=((ts-tc)*di);
+let horasValor=horas*vhr;
+
+e1.innerHTML=m(ganho);
+e2.innerHTML=m(anual);
+e3.innerHTML=roi.toFixed(0)+'%';
+e4.innerHTML=pay.toFixed(1)+' meses';
+e5.innerHTML=kmRed.toFixed(0)+' km';
+e6.innerHTML=horas.toFixed(0)+'h';
+
+r1.innerHTML=m(atual);
+r2.innerHTML=m(atual*12);
+r3.innerHTML=m(otim);
+r4.innerHTML=m(otim*12);
+r5.innerHTML=m(invest);
+r6.innerHTML=m(ganho);
+r7.innerHTML=m(anual);
+r8.innerHTML='≈ '+pay.toFixed(1)+' meses';
+r9.innerHTML=kmRed.toFixed(0)+' km | '+litrosEconomizados.toFixed(0)+' litros ('+m(kmValor)+')';
+r10.innerHTML=horas.toFixed(0)+'h ('+m(horasValor)+')';
+
+g1.innerHTML=m(econComb);
+g2.innerHTML=m(econMan);
+g3.innerHTML=m(prod); g4.innerHTML=veicRed.toFixed(1)+' veículos';
+retorno.innerHTML='A cada R$1 investido na plataforma, o projeto retorna aproximadamente R$ '+((anual/invest).toFixed(2))+' em economia operacional anual.';
+
+ch.data.datasets[0].data=[atual,otim];
+ch.update();
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));
+calc();
+</script>
+</body></html>
